@@ -70,7 +70,7 @@ class SimulationSettingsManager:
         dlg.set_settings_paths(sqlite_path=str(sqlite_path), xml_path=str(xml_path))
         dlg.exportSettingsButton.clicked.connect(lambda: self.export_settings(dlg))
         dlg.deleteSettingsButton.clicked.connect(lambda: self.delete_settings(dlg))
-        dlg.exec_()
+        dlg.exec()
 
     def export_settings(self, dlg: SimulationSettingsDialog):
         sqlite_path, xml_path = self.settings_paths

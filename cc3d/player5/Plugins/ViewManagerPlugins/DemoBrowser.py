@@ -66,7 +66,7 @@ class DemoBrowser(QDialog, ui_demo_browser.Ui_demoDialog):
             create_index_worker.start()
             # we need to execute the dialog after we start thread - otherwise the popup dialog may not
             # display properly. We also need to wait here before index creation finishes
-            self.wait_popup.exec_()
+            self.wait_popup.exec()
 
 
             self.simpleTabView = weakref.ref(parent)

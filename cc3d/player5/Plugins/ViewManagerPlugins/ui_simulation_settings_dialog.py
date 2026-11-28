@@ -40,7 +40,12 @@ class Ui_SimulationSettingsDialog(object):
         self.verticalLayout.addWidget(self.statusLabel)
         self.buttonLayout = QtWidgets.QHBoxLayout()
         self.buttonLayout.setObjectName("buttonLayout")
-        spacerItem = QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum)
+        spacerItem = QtWidgets.QSpacerItem(
+            40,
+            20,
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum,
+        )
         self.buttonLayout.addItem(spacerItem)
         self.exportSettingsButton = QtWidgets.QPushButton(SimulationSettingsDialog)
         self.exportSettingsButton.setObjectName("exportSettingsButton")

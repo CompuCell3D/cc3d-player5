@@ -17,7 +17,7 @@ from cc3d.player5.Plugins.ViewManagerPlugins.ui_simulation_settings_dialog impor
 class SimulationSettingsDialog(QDialog, Ui_SimulationSettingsDialog):
     def __init__(self, parent=None):
         super(SimulationSettingsDialog, self).__init__(parent)
-        self.setWindowFlags(self.windowFlags() | Qt.Dialog)
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.Dialog)
         self.setupUi(self)
         self.configure_status_label()
         self.xmlFormatCheckBox.toggled.connect(self.set_xml_controls_enabled)

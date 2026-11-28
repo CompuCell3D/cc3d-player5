@@ -702,19 +702,19 @@ class SimpleViewManager(QObject):
 
         if display_new_version_info:
             if encourage_update:
-                buttons = QMessageBox.Yes | QMessageBox.No
+                buttons = QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             else:
-                buttons = QMessageBox.Ok
+                buttons = QMessageBox.StandardButton.Ok
 
             ret = QMessageBox.information(self, title, message, buttons)
 
-            if ret == QMessageBox.Yes:
+            if ret == QMessageBox.StandardButton.Yes:
                 # self.do_update(package_name='compucell3d', version=current_version)
                 QDesktopServices.openUrl(QUrl(release_metadata['release_url']))
 
         elif self.display_no_update_info:
             ret = QMessageBox.information(self, 'Software update check', 'You are running latest version of CC3D.',
-                                          QMessageBox.Ok)
+                                          QMessageBox.StandardButton.Ok)
 
     def _show_update_check_failure(self):
         """Notify the user only when an update check was requested manually."""
@@ -723,7 +723,7 @@ class SimpleViewManager(QObject):
                 self,
                 'Software update check',
                 'The latest CC3D release could not be checked at this time. Please try again later.',
-                QMessageBox.Ok
+                QMessageBox.StandardButton.Ok
             )
 
     def __check_update(self):
@@ -736,7 +736,7 @@ class SimpleViewManager(QObject):
 
     def __open_demo_menu(self):
         self.demo_browser = ref(DemoBrowser(parent=self))
-        self.demo_browser().exec_()
+        self.demo_browser().exec()
 
     def do_update(self, package_name: str, version: str) -> None:
         """
