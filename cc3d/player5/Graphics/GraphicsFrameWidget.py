@@ -1,3 +1,11 @@
+"""Qt6/VTK-backed graphics widget used by the CC3D Player.
+
+The initialization and render ordering in this module is intentional.  With
+VTK 9.7, the Qt OpenGL surface must be created by Qt after the containing
+window is visible.  See ``scripts/PYQT6_VTK_SETUP.md`` and
+``vtk_qt_setup.configure_vtk_qt`` for the complete integration contract.
+"""
+
 # todo - check simulation replay
 # todo - resolve the issue of imports in the CompuCellSetup
 
@@ -26,8 +34,13 @@ MODULENAME = "---- GraphicsFrameWidget.py: "
 
 
 class QGraphicsFrame(GraphicsFrame):
-    """
-    :class:`GraphicsFrame` implementation for vtk Qt
+    """``GraphicsFrame`` implementation backed by a Qt6 QVTK widget.
+
+    VTK initialization is deferred until the widget is visible.  This avoids
+    blocking Cocoa while the native ``QOpenGLWidget`` surface is still being
+    created.  Rendering is also explicit: the player may redraw several
+    times during one GUI callback, so :meth:`Render` invokes VTK's render
+    window directly before asking Qt to repaint the widget.
     """
 
     def __init__(self, parent: QtWidgets.QWidget, stv):
@@ -57,6 +70,12 @@ class QGraphicsFrame(GraphicsFrame):
         )
 
     def get_vtk_window(self):
+        """Create the QVTK widget and schedule post-show initialization.
+
+        ``QVTKRenderWindowInteractor.Initialize`` must not be called from the
+        constructor or from the simulation callback.  The timer gives Qt a
+        chance to expose the native OpenGL surface first.
+        """
         # QOpenGLWidget must be initialized after its containing Qt window has
         # been shown. Initialization here would block during construction and
         # can deadlock the simulation draw mutex.
@@ -82,12 +101,26 @@ class QGraphicsFrame(GraphicsFrame):
         self.vtkWidget.GetRenderWindow().Render()
 
     def Render(self):
-        """Render only after deferred QVTK initialization has completed."""
+        """Render the current VTK scene after deferred initialization.
+
+        In VTK 9.7 the Qt wrapper's ``Render()`` method primarily schedules a
+        QWidget update.  That is insufficient for the Player's repeated
+        redraws inside a single GUI callback, so render the underlying VTK
+        render window explicitly and then request the Qt-side repaint.
+        """
 
         if not self._vtk_initialized:
             return
 
-        super().Render()
+        # QVTKRenderWindowInteractor.Render() only queues a QWidget update.
+        # The player can redraw repeatedly inside one GUI callback, so force
+        # the underlying VTK render here, then request the Qt repaint. This is
+        # the same path used by the working PyQt6/VTK cone demo.
+
+        # this is a crucial code to enacure vtk 9.7 updates scene correctly -
+        # self.vtkWidget.GetRenderWindow().Render()
+        self.vtkWidget.GetRenderWindow().Render()
+        self.vtkWidget.update()
 
     def store_gui_vis_config(self, scr_data):
         if self.stv is None:

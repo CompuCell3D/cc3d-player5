@@ -74,7 +74,33 @@ QTimer.singleShot(100, window.initialize_vtk)
 raise SystemExit(app.exec())
 ```
 
-The working incremental test is [qt6_window_only_1.py](qt6_window_only.py).
+The working incremental test is [qt6_window_only_1.py](qt6_window_only_1.py).
+
+## Player-specific redraw rule
+
+The Player draws into a renderer that is reused when the projection, plane,
+field, or simulation step changes.  The draw pipeline is:
+
+```text
+GraphicsFrame.draw()
+  -> GenericDrawer.clear_display()
+  -> GenericDrawer.draw(...)
+  -> renderer.ResetCameraClippingRange()
+  -> QGraphicsFrame.Render()
+  -> vtkRenderWindow.Render()
+  -> QVTK widget update
+```
+
+The last two operations are deliberately separate.  In the installed VTK 9.7
+Qt wrapper, `QVTKRenderWindowInteractor.Render()` queues a Qt widget update;
+it does not always perform the VTK render immediately.  The Player therefore
+calls `GetRenderWindow().Render()` explicitly and then calls `update()`.  This
+is what makes projection changes and successive simulation frames visible
+without moving or resizing the graphics window.
+
+`GenericDrawer.clear_display()` removes props from the shared renderer as
+well as clearing the Player's actor bookkeeping.  This is required when a
+single graphics window is reused for XY, XZ, YZ, and 3-D scenes.
 
 ## Why the ordering matters
 
@@ -124,7 +150,7 @@ The standalone test [vtk_cone_minimal.py](vtk_cone_minimal.py) uses VTK's
 Cocoa/OpenGL path directly. It is useful for proving that VTK rendering and
 the graphics driver work independently of Qt.
 
-The Qt-embedded test [qt6_window_only_1.py](qt6_window_only.py) uses
+The Qt-embedded test [qt6_window_only_1.py](qt6_window_only_1.py) uses
 `QVTKRenderWindowInteractor` and must use `QOpenGLWidget` as described above.
 The two paths are not interchangeable: a successful standalone VTK window
 does not guarantee that the default QWidget-based QVTK wrapper is configured
@@ -134,8 +160,8 @@ correctly.
 
 When diagnosing a new environment, test in this order:
 
-1. Run `qt6_window_only.py` to verify that PyQt6 can display a normal window.
-2. Run `qt6_window_only.py` with VTK imports but no rendering objects.
+1. Run `qt6_window_only_1.py` to verify that PyQt6 can display a normal window.
+2. Run `qt6_window_only_1.py` with VTK imports but no rendering objects.
 3. Add the QVTK widget and cone renderer.
 4. Confirm that `QVTKRenderWindowInteractor.__mro__` contains
    `PyQt6.QtOpenGLWidgets.QOpenGLWidget`.
