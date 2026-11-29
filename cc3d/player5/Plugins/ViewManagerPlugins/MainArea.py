@@ -16,6 +16,14 @@ class SubWindow(QFrame):
         super(SubWindow, self).__init__(_parent)
         self.parent = _parent
         self.main_widget = None
+        # we use it to trigger Qt event loop run when subwindows crosses from one screen to another .
+        # we do it to avoid transient artifacts due to different screen resolutions
+        # btw those artifacts would go away on unfocus/focus
+        self._screen_change_refresh_timer = QTimer(self)
+        self._screen_change_refresh_timer.setSingleShot(True)
+        self._screen_change_refresh_timer.setInterval(100)
+        self._screen_change_refresh_timer.timeout.connect(self._refresh_after_screen_change)
+        self._screen_changed_connected = False
         # self.setWindowFlags(Qt.Window|Qt.CustomizeWindowHint|Qt.WindowMaximizeButtonHint|Qt.WindowMinimizeButtonHint\
         # |Qt.WindowCloseButtonHint|Qt.FramelessWindowHint)
 
@@ -36,6 +44,51 @@ class SubWindow(QFrame):
                 Qt.WindowType.Dialog | Qt.WindowType.WindowMaximizeButtonHint
                 | Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowCloseButtonHint
             )
+
+    def showEvent(self, event):
+        """Connect screen-transition handling once the native window exists.
+
+        Floating graphics windows are top-level Qt windows even though they
+        are represented by ``QFrame`` in the Player.  On macOS, crossing a
+        display with a different backing scale factor can leave the Qt
+        toolbar/layout backing store with stale geometry until a later expose
+        or resize event.  ``QWindow.screenChanged`` is the reliable point at
+        which to schedule a deferred refresh.
+        """
+        super().showEvent(event)
+
+        window_handle = self.windowHandle()
+        if window_handle is not None and not self._screen_changed_connected:
+            window_handle.screenChanged.connect(self._on_screen_changed)
+            self._screen_changed_connected = True
+
+    def _on_screen_changed(self, _screen):
+        """Debounce screen-change notifications and refresh after Qt settles."""
+        self._screen_change_refresh_timer.start()
+
+    def _refresh_after_screen_change(self):
+        """Refresh Qt layout and child painting after a monitor transition.
+
+        This intentionally uses asynchronous ``update()`` calls instead of
+        ``repaint()`` or ``QApplication.processEvents()``.  The latter can
+        re-enter Player callbacks and VTK painting while the native window is
+        still changing its backing scale.
+        """
+        if self.layout() is not None:
+            self.layout().invalidate()
+            self.layout().activate()
+
+        self.updateGeometry()
+        self.ensurePolished()
+        self.update()
+
+        for child in self.findChildren(QWidget):
+            child.updateGeometry()
+            child.update()
+
+        window_handle = self.windowHandle()
+        if window_handle is not None:
+            window_handle.requestUpdate()
 
     @property
     def parent(self):
@@ -217,21 +270,57 @@ class MainArea(QWidget):
 
     def suggested_window_position(self):
         """
-        returns suggested position of the next window
+        Return a global position for the next floating window.
+
+        Graphics windows are implemented as top-level ``SubWindow`` objects
+        (their window flags include ``Qt.WindowType.Dialog``), so the point
+        returned here is in desktop/global coordinates.  The old
+        implementation always used ``primaryScreen()``, which caused a new
+        graphics window to appear on the primary monitor even when the Player
+        itself was on another display.  Resolve the screen from the Player's
+        main window instead and preserve the screen's global origin.  The
+        latter matters for displays arranged to the left or above the primary
+        display, where screen coordinates can be negative.
 
         :return:QPoint - position of the next window
         """
 
-        rec = QApplication.primaryScreen().geometry()
+        player_window = self.UI.window()
+        screen = player_window.screen()
 
-        if self.last_suggested_window_position.x() == 0 and self.last_suggested_window_position.y() == 0:
+        # ``screen()`` can briefly be unavailable during window creation or
+        # while a window is being moved between displays.  The center-point
+        # lookup is the best fallback because it uses the actual global window
+        # position rather than assuming the primary monitor.
+        if screen is None:
+            screen = QApplication.screenAt(player_window.frameGeometry().center())
+        if screen is None:
+            screen = QApplication.primaryScreen()
+        if screen is None:
+            return QPoint(-1, -1)
 
-            self.last_suggested_window_position = QPoint(int(rec.width() / 5), int(rec.height() / 5))
+        rec = screen.availableGeometry()
+        screen_origin = rec.topLeft()
+
+        # A cached position belongs to the previous screen if the Player was
+        # moved to another monitor.  Re-seed it relative to the current screen
+        # in that case.
+        cached_position_is_on_screen = rec.contains(self.last_suggested_window_position)
+
+        if (self.last_suggested_window_position.x() == 0
+                and self.last_suggested_window_position.y() == 0) \
+                or not cached_position_is_on_screen:
+
+            self.last_suggested_window_position = screen_origin + QPoint(
+                int(rec.width() / 5), int(rec.height() / 5)
+            )
             return self.last_suggested_window_position
         else:
             from random import randint
-            self.last_suggested_window_position = QPoint(randint(int(rec.width() / 5), int(rec.width() / 2)),
-                                                         randint(int(rec.height() / 5), int(rec.height() / 2)))
+            self.last_suggested_window_position = screen_origin + QPoint(
+                randint(int(rec.width() / 5), int(rec.width() / 2)),
+                randint(int(rec.height() / 5), int(rec.height() / 2))
+            )
             return self.last_suggested_window_position
 
     def addSubWindow(self, widget):
