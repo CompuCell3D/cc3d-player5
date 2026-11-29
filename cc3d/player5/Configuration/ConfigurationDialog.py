@@ -197,7 +197,7 @@ class ConfigurationDialog(QDialog, ui_configurationdlg.Ui_CC3DPrefs, Configurati
             QMessageBox.warning(None, "WARN",
                             "There was a problem creating the movie. "
                             "Please reach out to us on Reddit or GitHub Issues if this problem persists.",
-                            QMessageBox.Ok)
+                            QMessageBox.StandardButton.Ok)
 
 
 
@@ -225,7 +225,7 @@ class ConfigurationDialog(QDialog, ui_configurationdlg.Ui_CC3DPrefs, Configurati
                             "FFMPEG executable not found. "
                             "Please install FFMPEG or, if you already have it, specify its path manually "
                             "in the FFMPEG Executable box.",
-                            QMessageBox.Ok)
+                            QMessageBox.StandardButton.Ok)
         
     
     def chooseDemosLocation(self):
@@ -481,7 +481,7 @@ class ConfigurationDialog(QDialog, ui_configurationdlg.Ui_CC3DPrefs, Configurati
                 QMessageBox.warning(None, "WARN",
                                     "If saving images, you need to Update screen at least "
                                     "as frequently as Save image (e.g. Update screen = " + save_img_str + ')',
-                                    QMessageBox.Ok)
+                                    QMessageBox.StandardButton.Ok)
                 return
         self.updatePreferences()
 
@@ -495,7 +495,7 @@ class ConfigurationDialog(QDialog, ui_configurationdlg.Ui_CC3DPrefs, Configurati
             QMessageBox.warning(None, "WARN",
                                 "If saving images, you need to Update screen at least as frequently "
                                 "as Save image (e.g. Update screen = " + save_img_str + ')',
-                                QMessageBox.Ok)
+                                QMessageBox.StandardButton.Ok)
             return
 
         self.updatePreferences()
@@ -560,7 +560,7 @@ class ConfigurationDialog(QDialog, ui_configurationdlg.Ui_CC3DPrefs, Configurati
         except:
             QMessageBox.information(None, "Tip",
                     "Visit our web page: " + DOCUMENTATION_HOMEPAGE,
-                    QMessageBox.Ok)
+                    QMessageBox.StandardButton.Ok)
 
     @pyqtSlot()
     def on_addCellTypeButton_clicked(self):

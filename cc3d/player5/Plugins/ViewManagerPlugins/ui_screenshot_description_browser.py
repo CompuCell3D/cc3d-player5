@@ -23,13 +23,18 @@ class Ui_screenshotDescriptionDialog(object):
         self.label.setObjectName("label")
         self.v_layout.addWidget(self.label)
         self.scr_list_LW = QtWidgets.QListWidget(screenshotDescriptionDialog)
-        self.scr_list_LW.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
+        self.scr_list_LW.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.scr_list_LW.setObjectName("scr_list_LW")
         self.v_layout.addWidget(self.scr_list_LW)
         self.label_2 = QtWidgets.QLabel(screenshotDescriptionDialog)
         self.label_2.setObjectName("label_2")
         self.v_layout.addWidget(self.label_2)
-        spacerItem = QtWidgets.QSpacerItem(20, 200, QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Expanding)
+        spacerItem = QtWidgets.QSpacerItem(
+            20,
+            200,
+            QtWidgets.QSizePolicy.Policy.Minimum,
+            QtWidgets.QSizePolicy.Policy.Expanding,
+        )
         self.v_layout.addItem(spacerItem)
         self.horizontalLayout = QtWidgets.QHBoxLayout()
         self.horizontalLayout.setObjectName("horizontalLayout")
@@ -40,7 +45,12 @@ class Ui_screenshotDescriptionDialog(object):
         self.clear_screenshots_PB = QtWidgets.QPushButton(screenshotDescriptionDialog)
         self.clear_screenshots_PB.setObjectName("clear_screenshots_PB")
         self.horizontalLayout.addWidget(self.clear_screenshots_PB)
-        spacerItem1 = QtWidgets.QSpacerItem(40, 20, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum)
+        spacerItem1 = QtWidgets.QSpacerItem(
+            40,
+            20,
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum,
+        )
         self.horizontalLayout.addItem(spacerItem1)
         self.ok_PB = QtWidgets.QPushButton(screenshotDescriptionDialog)
         self.ok_PB.setObjectName("ok_PB")

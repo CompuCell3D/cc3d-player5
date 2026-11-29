@@ -23,7 +23,7 @@ class ScreenshotDescriptionBrowser(QDialog, ui_screenshot_description_browser.Ui
 
         if sys.platform.startswith('win'):
             # dialogs without context help - only close button exists
-            self.setWindowFlags(Qt.Drawer)
+            self.setWindowFlags(Qt.WindowType.Drawer)
 
         self.projectPath = ""
 
@@ -49,8 +49,8 @@ class ScreenshotDescriptionBrowser(QDialog, ui_screenshot_description_browser.Ui
         ret = QMessageBox.warning(self, 'Screenshot Configuration Removal',
                                   'Are you sure you want to delete screenshot '
                                   'configuration from .cc3d project folder?',
-                                  QMessageBox.No | QMessageBox.Yes)
-        if ret == QMessageBox.Yes:
+                                  QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes)
+        if ret == QMessageBox.StandardButton.Yes:
             stv: cc3d.player5.Plugins.ViewManagerPlugins.SimpleTabView.SimpleTabView = self.stv()
             scr_desc_json_pth = self.get_screenshot_description_fname(stv=stv)
             if scr_desc_json_pth is not None:
@@ -74,9 +74,9 @@ class ScreenshotDescriptionBrowser(QDialog, ui_screenshot_description_browser.Ui
             self,
             'Delete Screenshot Definition',
             f'Are you sure you want to delete screenshot:\n\n{key}',
-            QMessageBox.Yes | QMessageBox.No
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        if ret != QMessageBox.Yes:
+        if ret != QMessageBox.StandardButton.Yes:
             return
 
         stv = self.stv()

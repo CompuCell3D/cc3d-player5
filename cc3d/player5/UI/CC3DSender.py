@@ -164,8 +164,8 @@ class CC3DSender(QObject):
         if self.socket.state() != QAbstractSocket.ConnectedState:
             self.socket.connectToHost(QHostAddress("127.0.0.1"), self.port)
             print("\n\n\n SOCKET IN THE NON-CONNECTED STATE -  showing splash screen")
-            self.editorMessageBox = QtGui.QMessageBox(QMessageBox.Information, "Connecting to Twedit++5.Please wait...",
-                                                      "", QMessageBox.Ok)
+            self.editorMessageBox = QtGui.QMessageBox(QMessageBox.Icon.Information, "Connecting to Twedit++5.Please wait...",
+                                                      "", QMessageBox.StandardButton.Ok)
             pixmap = QPixmap("icons/lizard-at-a-computer-small.png")
             self.editorMessageBox.setIconPixmap(pixmap)
             self.editorMessageBox.show()
@@ -322,9 +322,9 @@ class CC3DSender(QObject):
                 if self.errorConsole.playerMainWidget.simulationIsRunning or self.errorConsole.playerMainWidget.simulationIsStepping:
                     message = "Current simulation is still running.<br>Do you want to stop it immediately and run new simulation?<br>If you choose not to stop new simulation will be queued"
                     ret = QMessageBox.warning(self.errorConsole.playerMainWidget, "Simulation still running", message,
-                                              QMessageBox.Yes | QMessageBox.No)
+                                              QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
 
-                    if ret == QMessageBox.Yes:
+                    if ret == QMessageBox.StandardButton.Yes:
                         self.errorConsole.playerMainWidget.processIncommingSimulation(newSimulation, True)
                     else:
                         self.errorConsole.playerMainWidget.processIncommingSimulation(newSimulation, False)

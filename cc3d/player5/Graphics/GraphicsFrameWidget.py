@@ -29,6 +29,7 @@ from .vtk_qt_setup import configure_vtk_qt
 configure_vtk_qt()
 
 from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
+from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
 
 MODULENAME = "---- GraphicsFrameWidget.py: "
 
@@ -87,7 +88,14 @@ class QGraphicsFrame(GraphicsFrame):
         return vtk_widget.GetRenderWindow(), vtk_widget
 
     def initialize_vtk(self):
-        """Initialize the Qt/OpenGL VTK surface once it is visible."""
+        """Initialize the Qt/OpenGL VTK surface once it is visible.
+
+        The installed QVTK wrapper creates a generic VTK interactor without
+        explicitly selecting a camera style.  Install the concrete trackball
+        camera style here for both 2-D and 3-D views.  Using the concrete style
+        instead of ``vtkInteractorStyleSwitch`` also prevents the ``j`` key
+        from switching the Player into joystick mode.
+        """
 
         if self._vtk_initialized:
             return
@@ -97,6 +105,7 @@ class QGraphicsFrame(GraphicsFrame):
             return
 
         self.vtkWidget.Initialize()
+        self.vtkWidget._Iren.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
         self._vtk_initialized = True
         self.vtkWidget.GetRenderWindow().Render()
 

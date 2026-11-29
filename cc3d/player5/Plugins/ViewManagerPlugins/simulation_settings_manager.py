@@ -106,11 +106,11 @@ class SimulationSettingsManager:
                 self.parent,
                 TITLE,
                 f"XML settings already exist:\n{xml_path}\n\nOverwrite this file?",
-                QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel
             )
-            if ret == QMessageBox.Cancel:
+            if ret == QMessageBox.StandardButton.Cancel:
                 return False, "XML export canceled."
-            if ret == QMessageBox.No:
+            if ret == QMessageBox.StandardButton.No:
                 return False, "XML export skipped."
 
         try:
@@ -140,9 +140,9 @@ class SimulationSettingsManager:
             self.parent,
             TITLE,
             f"Delete simulation settings?\n\n{delete_text}",
-            QMessageBox.Yes | QMessageBox.No
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        if ret == QMessageBox.No:
+        if ret == QMessageBox.StandardButton.No:
             return
 
         try:

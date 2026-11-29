@@ -68,7 +68,7 @@ def showMovieInFileExplorer(self) -> None:
         if not dirToOpen or not Path(dirToOpen).exists():
             QMessageBox.warning(None, "WARN",
                                 "No simulation output folder could be found. Check your settings and try again." + dirToOpen,
-                                QMessageBox.Ok)
+                                QMessageBox.StandardButton.Ok)
             return
 
         if sys.platform.startswith('win'):
@@ -78,13 +78,13 @@ def showMovieInFileExplorer(self) -> None:
         elif sys.platform.startswith('linux'):
             QMessageBox.warning(None, "WARN",
                                 "Linux is not supported.",
-                                QMessageBox.Ok)
+                                QMessageBox.StandardButton.Ok)
         else:
             QMessageBox.warning(None, "WARN",
                                 "Your operating system is not supported.",
-                                QMessageBox.Ok)
+                                QMessageBox.StandardButton.Ok)
     except Exception as ex:
         print(ex)
         QMessageBox.warning(None, "WARN",
                             "Sorry, opening your file explorer failed.",
-                            QMessageBox.Ok)
+                            QMessageBox.StandardButton.Ok)

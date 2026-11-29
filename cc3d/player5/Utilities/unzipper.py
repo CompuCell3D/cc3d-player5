@@ -38,9 +38,9 @@ class Unzipper:
                                        f'is not empty would you like to overwrite use it to '
                                        f'unpack <b>.cc3d</b> project? <br>'
                                        f'Warning: you may corrupt data in this directory',
-                                       QMessageBox.Yes | QMessageBox.No
+                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                                        )
-            if ret == QMessageBox.No:
+            if ret == QMessageBox.StandardButton.No:
                 return
 
         with ZipFile(file_name_path, 'r') as zip_file:

@@ -264,10 +264,10 @@ class ScreenshotManager(ScreenshotManagerCore):
                     "Screenshot Already Exists",
                     "Screenshot with identical settings exists in <br/><b>screenshot_data/screenshots.json</b><br/>"
                     "Would you like to add with different screenshot name or discard it (recommended) ",
-                    QMessageBox.No | QMessageBox.Yes,
+                    QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
                 )
 
-                if ret == QMessageBox.No:
+                if ret == QMessageBox.StandardButton.No:
                     ok_to_add_screenshot = False
 
         if ok_to_add_screenshot:
@@ -279,7 +279,7 @@ class ScreenshotManager(ScreenshotManagerCore):
                     "Maximum number of screenshots has been reached. You may want to save VTK simulation "
                     "snapshots "
                     "and replay them in player after simulation is done to take additional screenshot configurations",
-                    QMessageBox.Ok,
+                    QMessageBox.StandardButton.Ok,
                 )
                 ok_to_add_screenshot = False
 

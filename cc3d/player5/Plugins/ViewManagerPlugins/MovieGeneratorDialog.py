@@ -129,7 +129,7 @@ class MovieGeneratorDialog(QDialog, Ui_MovieGeneratorDialog):
             "FFMPEG executable not found. "
             "Please install FFMPEG or, if you already have it, specify its path manually "
             "in the FFMPEG Executable box.",
-            QMessageBox.Ok,
+            QMessageBox.StandardButton.Ok,
         )
 
     @safe_callback

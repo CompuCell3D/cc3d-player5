@@ -114,7 +114,7 @@ class DemoBrowser(QDialog, ui_demo_browser.Ui_demoDialog):
                 None,
                 "Warning",
                 "We could not open the Demo Browser. Please restart Player, then try again.",
-                QMessageBox.Ok,
+                QMessageBox.StandardButton.Ok,
             )
             print(ex)
             QTimer.singleShot(10, self.close)
@@ -127,7 +127,7 @@ class DemoBrowser(QDialog, ui_demo_browser.Ui_demoDialog):
             None,
             "Warning",
             "We could not find any Demos. " "Please specify the path to the Demos folder in Configuration → Setup.",
-            QMessageBox.Ok,
+            QMessageBox.StandardButton.Ok,
         )
         self.close()
 
@@ -240,7 +240,7 @@ class DemoBrowser(QDialog, ui_demo_browser.Ui_demoDialog):
             + "Please close the Demo Browser, then try again. "
             + "If the issue persists, please delete the .demoindex "
             + "file inside of your demos folder. ",
-            QMessageBox.Ok,
+            QMessageBox.StandardButton.Ok,
         )
 
     def openDemo(self):
@@ -265,9 +265,9 @@ class CreateIndexWaitPopup(QMessageBox):
         self.setWindowModality(Qt.ApplicationModal)
         self.setWindowTitle('Generating Demos Index - Please Wait')
         self.setText("Ensuring you have easy access to most up-to-date Demos")
-        self.setIcon(QMessageBox.Information)
+        self.setIcon(QMessageBox.Icon.Information)
         # Set the standard OK button
-        # self.setStandardButtons(QMessageBox.Ok)
+        # self.setStandardButtons(QMessageBox.StandardButton.Ok)
 
     def showEvent(self, event):
         super().showEvent(event)

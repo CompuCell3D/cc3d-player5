@@ -12,7 +12,8 @@ The important details are:
 3. Set that value before importing `QVTKRenderWindowInteractor`.
 4. Create the Qt window and show it first.
 5. Initialize and render the VTK widget from a short Qt timer.
-6. Do not call `QVTKRenderWindowInteractor.Start()`; Qt owns the event loop.
+6. Install `vtkInteractorStyleTrackballCamera` explicitly.
+7. Do not call `QVTKRenderWindowInteractor.Start()`; Qt owns the event loop.
 
 ```python
 import sys
@@ -27,6 +28,7 @@ vtkmodules.qt.QVTKRWIBase = "QOpenGLWidget"
 
 # Register VTK backends before creating VTK rendering objects.
 from vtkmodules import vtkInteractionStyle, vtkRenderingOpenGL2  # noqa: F401
+from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
 from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 from vtkmodules.vtkFiltersSources import vtkConeSource
 from vtkmodules.vtkRenderingCore import (
@@ -59,6 +61,7 @@ class MainWindow(QMainWindow):
 
     def initialize_vtk(self):
         self.vtk_widget.Initialize()
+        self.vtk_widget._Iren.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
         self.renderer.ResetCamera()
         self.vtk_widget.GetRenderWindow().Render()
 
@@ -155,6 +158,11 @@ The Qt-embedded test [qt6_window_only_1.py](qt6_window_only_1.py) uses
 The two paths are not interchangeable: a successful standalone VTK window
 does not guarantee that the default QWidget-based QVTK wrapper is configured
 correctly.
+
+The Player deliberately uses `vtkInteractorStyleTrackballCamera` directly
+instead of VTK's style switch.  This makes trackball-camera interaction the
+default in both 2-D and 3-D and removes the joystick-mode toggle from the
+Player's interaction path.
 
 ## Debugging sequence
 

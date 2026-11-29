@@ -246,7 +246,7 @@ def open_folder_in_file_browser(path, parent=None) -> bool:
             parent,
             "Folder not available",
             "Path is not set.",
-            QMessageBox.Ok,
+            QMessageBox.StandardButton.Ok,
         )
         return False
 
@@ -257,7 +257,7 @@ def open_folder_in_file_browser(path, parent=None) -> bool:
             parent,
             "Folder not found",
             f"The folder does not exist:\n{folder}",
-            QMessageBox.Ok,
+            QMessageBox.StandardButton.Ok,
         )
         return False
 
@@ -274,7 +274,7 @@ def open_folder_in_file_browser(path, parent=None) -> bool:
             parent,
             "Error",
             f"Could not open folder:\n{folder}",
-            QMessageBox.Ok,
+            QMessageBox.StandardButton.Ok,
         )
 
     return success

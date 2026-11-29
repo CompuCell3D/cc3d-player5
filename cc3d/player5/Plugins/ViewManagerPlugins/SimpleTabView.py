@@ -910,8 +910,8 @@ class SimpleTabView(MainArea, SimpleViewManager):
         msg = QMessageBox.warning(self,
                                   title,
                                   msg,
-                                  QMessageBox.Ok,
-                                  QMessageBox.Ok
+                                  QMessageBox.StandardButton.Ok,
+                                  QMessageBox.StandardButton.Ok
                                   )
 
     def __compiled_steppable_actions(self):
@@ -1205,7 +1205,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
         if Configuration.getSetting("LatticeOutputOn"):
             QMessageBox.warning(self, "Message",
                                 "Warning: Turning OFF 'Save lattice...' in Preferences",
-                                QMessageBox.Ok)
+                                QMessageBox.StandardButton.Ok)
             print('-----------------------')
             print('  WARNING:  Turning OFF "Save lattice" in Preferences|Output')
             print('-----------------------')
@@ -1214,7 +1214,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
         # if Configuration.getSetting("CellGlyphsOn"):
         #     QMessageBox.warning(self, "Message",
         #                         "Warning: Turning OFF 'Vis->Cell Glyphs' ",
-        #                         QMessageBox.Ok)
+        #                         QMessageBox.StandardButton.Ok)
         #     print('-----------------------')
         #     print('  WARNING:  Turning OFF "Vis->Cell Glyphs"')
         #     print('-----------------------')
@@ -1225,7 +1225,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
         if Configuration.getSetting("FPPLinksOn"):
             QMessageBox.warning(self, "Message",
                                 "Warning: Turning OFF 'Vis->FPP Links' ",
-                                QMessageBox.Ok)
+                                QMessageBox.StandardButton.Ok)
             print('-----------------------')
             print('  WARNING:  Turning OFF "Vis->FPP Links"')
             print('-----------------------')
@@ -1265,7 +1265,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
         except IOError as e:
             msg = QMessageBox.warning(self, "Not A Valid Simulation File",
                                       "Please make sure <b>%s</b> exists" % fileName,
-                                      QMessageBox.Ok)
+                                      QMessageBox.StandardButton.Ok)
 
             raise IOError("%s does not exist" % fileName)
 
@@ -1286,7 +1286,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
                                       "you are trying to run. The least version project requires is <b>%s</b>. "
                                       "You may run project at your own risk" % (
                                           current_version, project_version),
-                                      QMessageBox.Ok)
+                                      QMessageBox.StandardButton.Ok)
 
         self.customSettingPath = self.cc3dSimulationDataHandler.cc3dSimulationData.custom_settings_path
         self.customSettingPathXML = self.cc3dSimulationDataHandler.cc3dSimulationData.custom_settings_path_xml
@@ -1944,8 +1944,8 @@ class SimpleTabView(MainArea, SimpleViewManager):
             if self.__sim_file_name == "":
                 msg = QMessageBox.warning(self, "Not A Valid Simulation File",
                                           "Please pick simulation file <b>File->OpenSimulation File ...</b>",
-                                          QMessageBox.Ok,
-                                          QMessageBox.Ok)
+                                          QMessageBox.StandardButton.Ok,
+                                          QMessageBox.StandardButton.Ok)
                 return False
             file = QFile(self.__sim_file_name)
 
@@ -2645,9 +2645,9 @@ class SimpleTabView(MainArea, SimpleViewManager):
         ret = QMessageBox.question(self, "Restoring Default Simulation Setting",
                                     "Need to stop existing simulation to restore default simulation settings. "
                                     "Do you want to proceed?",
-                                   QMessageBox.Yes | QMessageBox.No
+                                   QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                                    )
-        if ret == QMessageBox.No:
+        if ret == QMessageBox.StandardButton.No:
             return
 
         self.restore_default_settings_local_flag = True
@@ -2688,9 +2688,9 @@ class SimpleTabView(MainArea, SimpleViewManager):
                                        "Need to <b>stop</b> existing simulation and <b>close the Player</b>"
                                        " to restore default global settings. <br/>"
                                        "Do you want to proceed?",
-                                       QMessageBox.Yes | QMessageBox.No
+                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                                        )
-            if ret == QMessageBox.No:
+            if ret == QMessageBox.StandardButton.No:
                 return
 
             self.__stopSim()
@@ -2699,9 +2699,9 @@ class SimpleTabView(MainArea, SimpleViewManager):
                                        "Need to <b>close the Player</b>"
                                        " to restore default global settings. <br/>"
                                        "Do you want to proceed?",
-                                       QMessageBox.Yes | QMessageBox.No
+                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                                        )
-            if ret == QMessageBox.No:
+            if ret == QMessageBox.StandardButton.No:
                 return
 
 
@@ -3531,7 +3531,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
             if check_for_COM_plugin and not self.pluginCOMDefined:
                 QMessageBox.warning(self, "Message",
                                     "Warning: You have not defined a CenterOfMass plugin",
-                                    QMessageBox.Ok)
+                                    QMessageBox.StandardButton.Ok)
                 self.cell_glyphs_act.setChecked(False)
                 Configuration.setSetting("CellGlyphsOn", False)
 
@@ -3565,7 +3565,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
             if not self.pluginFPPDefined:
                 QMessageBox.warning(self, "Message",
                                     "Warning: You have not defined a FocalPointPlasticity plugin",
-                                    QMessageBox.Ok)
+                                    QMessageBox.StandardButton.Ok)
                 self.fpp_links_act.setChecked(False)
                 Configuration.setSetting("FPPLinksOn", False)
 
@@ -3607,7 +3607,7 @@ class SimpleTabView(MainArea, SimpleViewManager):
                 if not self.pluginFPPDefined:
                     QMessageBox.warning(self, "Message",
                                         "Warning: You have not defined a FocalPointPlasticity plugin",
-                                        QMessageBox.Ok)
+                                        QMessageBox.StandardButton.Ok)
                     self.FPPLinksColorAct.setChecked(False)
                     Configuration.setSetting("FPPLinksColorOn", False)
 
