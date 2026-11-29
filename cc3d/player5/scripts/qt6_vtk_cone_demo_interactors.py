@@ -5,8 +5,8 @@ The window contains two independent VTK widgets:
 * 2-D: left-drag is forced into VTK's pan operation, middle-drag pans, and
   right-drag zooms.  Rotation is not available.  Press ``R`` to reset the
   camera.
-* 3-D: standard trackball-camera interaction: left-drag rotates, middle-drag
-  pans, and right-drag zooms.  Press ``R`` to reset the camera.
+* 3-D: trackball-camera interaction: left-drag rotates, right-drag translates,
+  and middle-drag zooms.  Press ``R`` to reset the camera.
 
 The 2-D behavior mirrors the legacy CC3D QVTK wrapper.  That wrapper sent a
 mouse press with ``Shift`` forced on in 2-D; VTK's trackball-camera style then
@@ -77,7 +77,7 @@ class PlayerInteractionWidget(QVTKRenderWindowInteractor):
         super().keyPressEvent(event)
 
     def mousePressEvent(self, event) -> None:
-        """Forward a Qt6 mouse press, forcing Shift for 2-D left-drag pan."""
+        """Forward a Qt6 mouse press using the selected 2-D/3-D mapping."""
 
         ctrl, shift = self._GetCtrlShift(event)
         if self.mode == "2D":
@@ -92,9 +92,36 @@ class PlayerInteractionWidget(QVTKRenderWindowInteractor):
         if self._ActiveButton == Qt.MouseButton.LeftButton:
             self._Iren.LeftButtonPressEvent()
         elif self._ActiveButton == Qt.MouseButton.RightButton:
-            self._Iren.RightButtonPressEvent()
+            if self.mode == "3D":
+                self._Iren.MiddleButtonPressEvent()
+            else:
+                self._Iren.RightButtonPressEvent()
         elif self._ActiveButton == Qt.MouseButton.MiddleButton:
-            self._Iren.MiddleButtonPressEvent()
+            if self.mode == "3D":
+                self._Iren.RightButtonPressEvent()
+            else:
+                self._Iren.MiddleButtonPressEvent()
+
+    def mouseReleaseEvent(self, event) -> None:
+        """Release the VTK button corresponding to the active mouse mapping."""
+
+        ctrl, shift = self._GetCtrlShift(event)
+        x = event.position().x()
+        y = event.position().y()
+        self._setEventInformation(x, y, ctrl, shift, chr(0), 0, None)
+
+        if self._ActiveButton == Qt.MouseButton.LeftButton:
+            self._Iren.LeftButtonReleaseEvent()
+        elif self._ActiveButton == Qt.MouseButton.RightButton:
+            if self.mode == "3D":
+                self._Iren.MiddleButtonReleaseEvent()
+            else:
+                self._Iren.RightButtonReleaseEvent()
+        elif self._ActiveButton == Qt.MouseButton.MiddleButton:
+            if self.mode == "3D":
+                self._Iren.RightButtonReleaseEvent()
+            else:
+                self._Iren.MiddleButtonReleaseEvent()
 
 
 class InteractionDemo(QMainWindow):
@@ -120,7 +147,7 @@ class InteractionDemo(QMainWindow):
         layout.addLayout(left)
 
         right = QVBoxLayout()
-        right.addWidget(QLabel("3D: left-drag rotates, middle-drag pans, right-drag zooms; R resets"))
+        right.addWidget(QLabel("3D: left-drag rotates, right-drag translates, middle-drag zooms; R resets"))
         right.addWidget(self.widget_3d)
         layout.addLayout(right)
 
