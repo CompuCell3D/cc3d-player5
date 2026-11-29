@@ -19,109 +19,14 @@ from __future__ import annotations
 
 import sys
 
-from PyQt6.QtCore import QEvent, QTimer, Qt
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QMainWindow, QVBoxLayout, QWidget
 
-# Select the Qt-owned OpenGL surface before importing the VTK Qt widget.
-import vtkmodules.qt
+from cc3d.player5.Utilities.PlayerInteractionWidget import PlayerInteractionWidget
 
-vtkmodules.qt.QVTKRWIBase = "QOpenGLWidget"
-
-from vtkmodules import vtkInteractionStyle, vtkRenderingOpenGL2  # noqa: F401
-from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
+from vtkmodules import vtkRenderingOpenGL2  # noqa: F401
 from vtkmodules.vtkFiltersSources import vtkConeSource, vtkPlaneSource
-from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
-from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper, vtkRenderer
-
-
-class PlayerInteractionWidget(QVTKRenderWindowInteractor):
-    """QVTK widget with the legacy CC3D 2-D/3-D mouse conventions."""
-
-    def __init__(self, mode: str, parent: QWidget | None = None) -> None:
-        if mode not in {"2D", "3D"}:
-            raise ValueError(f"Unsupported interaction mode: {mode}")
-        self.mode = mode
-        self.renderer = vtkRenderer()
-        super().__init__(parent)
-
-    def setMouseInteractionSchemeTo2D(self) -> None:
-        """Constrain mouse presses to the legacy 2-D interaction scheme."""
-
-        self.mode = "2D"
-
-    def setMouseInteractionSchemeTo3D(self) -> None:
-        """Select standard trackball-camera interaction for 3-D."""
-
-        self.mode = "3D"
-
-    def initialize_scene(self) -> None:
-        """Initialize VTK after Qt has created the native OpenGL surface."""
-
-        self.Initialize()
-        self._Iren.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
-        self.renderer.ResetCamera()
-        self.GetRenderWindow().Render()
-
-    def reset_camera(self) -> None:
-        """Restore this widget's default camera position and render it."""
-
-        self.renderer.ResetCamera()
-        self.GetRenderWindow().Render()
-        self.update()
-
-    def keyPressEvent(self, event) -> None:
-        if event.key() == Qt.Key.Key_R:
-            self.reset_camera()
-            event.accept()
-            return
-        super().keyPressEvent(event)
-
-    def mousePressEvent(self, event) -> None:
-        """Forward a Qt6 mouse press using the selected 2-D/3-D mapping."""
-
-        ctrl, shift = self._GetCtrlShift(event)
-        if self.mode == "2D":
-            shift = True
-
-        repeat = 1 if event.type() == QEvent.Type.MouseButtonDblClick else 0
-        x = event.position().x()
-        y = event.position().y()
-        self._setEventInformation(x, y, ctrl, shift, chr(0), repeat, None)
-        self._ActiveButton = event.button()
-
-        if self._ActiveButton == Qt.MouseButton.LeftButton:
-            self._Iren.LeftButtonPressEvent()
-        elif self._ActiveButton == Qt.MouseButton.RightButton:
-            if self.mode == "3D":
-                self._Iren.MiddleButtonPressEvent()
-            else:
-                self._Iren.RightButtonPressEvent()
-        elif self._ActiveButton == Qt.MouseButton.MiddleButton:
-            if self.mode == "3D":
-                self._Iren.RightButtonPressEvent()
-            else:
-                self._Iren.MiddleButtonPressEvent()
-
-    def mouseReleaseEvent(self, event) -> None:
-        """Release the VTK button corresponding to the active mouse mapping."""
-
-        ctrl, shift = self._GetCtrlShift(event)
-        x = event.position().x()
-        y = event.position().y()
-        self._setEventInformation(x, y, ctrl, shift, chr(0), 0, None)
-
-        if self._ActiveButton == Qt.MouseButton.LeftButton:
-            self._Iren.LeftButtonReleaseEvent()
-        elif self._ActiveButton == Qt.MouseButton.RightButton:
-            if self.mode == "3D":
-                self._Iren.MiddleButtonReleaseEvent()
-            else:
-                self._Iren.RightButtonReleaseEvent()
-        elif self._ActiveButton == Qt.MouseButton.MiddleButton:
-            if self.mode == "3D":
-                self._Iren.RightButtonReleaseEvent()
-            else:
-                self._Iren.MiddleButtonReleaseEvent()
+from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper
 
 
 class InteractionDemo(QMainWindow):

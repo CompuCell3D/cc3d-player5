@@ -28,8 +28,7 @@ from .vtk_qt_setup import configure_vtk_qt
 
 configure_vtk_qt()
 
-from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
-from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
+from cc3d.player5.Utilities.PlayerInteractionWidget import PlayerInteractionWidget
 
 MODULENAME = "---- GraphicsFrameWidget.py: "
 
@@ -80,7 +79,7 @@ class QGraphicsFrame(GraphicsFrame):
         # QOpenGLWidget must be initialized after its containing Qt window has
         # been shown. Initialization here would block during construction and
         # can deadlock the simulation draw mutex.
-        vtk_widget = QVTKRenderWindowInteractor(self.parent())
+        vtk_widget = PlayerInteractionWidget(mode="2D", parent=self.parent())
 
         self._vtk_initialized = False
         QtCore.QTimer.singleShot(100, self.initialize_vtk)
@@ -104,8 +103,7 @@ class QGraphicsFrame(GraphicsFrame):
             QtCore.QTimer.singleShot(100, self.initialize_vtk)
             return
 
-        self.vtkWidget.Initialize()
-        self.vtkWidget._Iren.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
+        self.vtkWidget.initialize_player_interactor()
         self._vtk_initialized = True
         self.vtkWidget.GetRenderWindow().Render()
 
