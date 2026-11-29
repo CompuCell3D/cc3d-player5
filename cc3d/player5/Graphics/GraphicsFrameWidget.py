@@ -199,6 +199,11 @@ class GraphicsFrameWidget(QtWidgets.QFrame):
         self.field_combo_box_act = None
         self.field_combo_box = None
         self.screenshot_act = None
+        self.view_button = None
+        self.view_menu = None
+        self.reset_view_act = None
+        self.surface_view_act = None
+        self.wireframe_view_act = None
 
         self.lineEdit = QtWidgets.QLineEdit()
 
@@ -488,6 +493,7 @@ class GraphicsFrameWidget(QtWidgets.QFrame):
         cstb.addWidget(self.proj_spin_box)
 
         cstb.addWidget(self.field_combo_box)
+        cstb.addWidget(self.view_button)
         cstb.addAction(self.screenshot_act)
 
         return cstb
@@ -519,6 +525,20 @@ class GraphicsFrameWidget(QtWidgets.QFrame):
 
         gip = DefaultData.getIconPath
         self.screenshot_act = QtGui.QAction(QtGui.QIcon(gip("screenshot.png")), "&Take Screenshot", self)
+
+        self.view_button = QtWidgets.QToolButton()
+        self.view_button.setIcon(QtGui.QIcon(gip("threedview.png")))
+        self.view_button.setToolTip("View options")
+        self.view_button.setAccessibleName("View options")
+        self.view_button.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.view_button.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }")
+
+        self.view_menu = QtWidgets.QMenu(self.view_button)
+        self.reset_view_act = self.view_menu.addAction("Reset View")
+        self.view_menu.addSeparator()
+        self.surface_view_act = self.view_menu.addAction("Surface")
+        self.wireframe_view_act = self.view_menu.addAction("Wireframe")
+        self.view_button.setMenu(self.view_menu)
 
     def proj_combo_box_changed(self):
         """
@@ -748,6 +768,9 @@ class GraphicsFrameWidget(QtWidgets.QFrame):
         self.field_combo_box.currentIndexChanged.connect(self.field_type_changed)
 
         self.screenshot_act.triggered.connect(self.add_screenshot_conf)
+        self.reset_view_act.triggered.connect(self.reset_view)
+        self.surface_view_act.triggered.connect(self.show_surface)
+        self.wireframe_view_act.triggered.connect(self.show_wireframe)
 
     def set_initial_cross_section(self, basic_simulation_data):
 
@@ -838,7 +861,36 @@ class GraphicsFrameWidget(QtWidgets.QFrame):
 
         :return:
         """
-        self.qvtkWidget.vtkWidget.resetCamera()
+        self.reset_view()
+
+    def reset_view(self):
+        """Reset the active graphics camera and repaint the VTK widget."""
+
+        self.qvtkWidget.vtkWidget.reset_player_camera()
+
+    def _set_actor_representation(self, representation: str):
+        """Set the representation of every actor in the active renderer."""
+
+        actors = self.qvtkWidget.gd.get_renderer().GetActors()
+        actors.InitTraversal()
+        for _ in range(actors.GetNumberOfItems()):
+            actor = actors.GetNextActor()
+            if representation == "wireframe":
+                actor.GetProperty().SetRepresentationToWireframe()
+            else:
+                actor.GetProperty().SetRepresentationToSurface()
+
+        self.qvtkWidget.Render()
+
+    def show_surface(self):
+        """Display actors as filled surfaces."""
+
+        self._set_actor_representation("surface")
+
+    def show_wireframe(self):
+        """Display actors as wireframes."""
+
+        self._set_actor_representation("wireframe")
 
     def closeEvent(self, ev):
         """
