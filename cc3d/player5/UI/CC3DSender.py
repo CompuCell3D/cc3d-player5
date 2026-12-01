@@ -1,8 +1,8 @@
-from PyQt5.QtCore import *
-from PyQt5.QtGui import *
-from PyQt5.QtWidgets import *
-from PyQt5.QtNetwork import *
-from PyQt5 import *
+from PyQt6 import QtNetwork
+from PyQt6.QtCore import QByteArray, QDataStream, QIODevice, QObject
+from PyQt6.QtGui import QPixmap
+from PyQt6.QtNetwork import QAbstractSocket, QHostAddress, QTcpServer
+from PyQt6.QtWidgets import QMessageBox
 
 import sys
 import os
@@ -27,7 +27,7 @@ class CC3DSender(QObject):
         self.socket.connected.connect(self.sendRequest)
         self.socket.readyRead.connect(self.readResponse)
         self.socket.disconnected.connect(self.serverHasStopped)
-        self.socket.error.connect(self.serverHasError)
+        self.socket.errorOccurred.connect(self.serverHasError)
 
         self.request = "ABC"
 
@@ -90,8 +90,8 @@ class CC3DSender(QObject):
             print("THE CONNECTION HAS ALREADY BEEN ESTABLISHED")
             return
         self.request = QByteArray()
-        stream = QDataStream(self.request, QIODevice.WriteOnly)
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream = QDataStream(self.request, QIODevice.OpenModeFlag.WriteOnly)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
         stream.writeUInt16(0)
 
         # stream << "NEWCONNECTION"
@@ -100,7 +100,7 @@ class CC3DSender(QObject):
         stream.device().seek(0)
         stream.writeUInt16(self.request.size() - SIZEOF_UINT16)
 
-        if self.socket.state() != QAbstractSocket.ConnectedState:
+        if self.socket.state() != QAbstractSocket.SocketState.ConnectedState:
             if not self.editorStarted:
                 print("BEFORE STARTING EDITOR - port=", self.port)
 
@@ -146,8 +146,8 @@ class CC3DSender(QObject):
         print("OPEN FILE REQUEST file=", fileName)
 
         self.request = QByteArray()
-        stream = QDataStream(self.request, QIODevice.WriteOnly)
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream = QDataStream(self.request, QIODevice.OpenModeFlag.WriteOnly)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
         stream.writeUInt16(0)
 
         # stream << QString("FILEOPEN") << QString(fileName)
@@ -161,7 +161,7 @@ class CC3DSender(QObject):
 
         print("TRYING TO CONNECT TO HOST (issueRequest): current state= ", self.socket.state())
 
-        if self.socket.state() != QAbstractSocket.ConnectedState:
+        if self.socket.state() != QAbstractSocket.SocketState.ConnectedState:
             self.socket.connectToHost(QHostAddress("127.0.0.1"), self.port)
             print("\n\n\n SOCKET IN THE NON-CONNECTED STATE -  showing splash screen")
             self.editorMessageBox = QtGui.QMessageBox(QMessageBox.Icon.Information, "Connecting to Twedit++5.Please wait...",
@@ -204,7 +204,7 @@ class CC3DSender(QObject):
     def readResponse(self):
         print("READING RESPONSE CC3D SENDER")
         stream = QDataStream(self.socket)
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         # print "BEFORE INTERCEPTING self.socket.bytesAvailable()=",self.socket.bytesAvailable()
         # msgStr=QString()
@@ -286,8 +286,8 @@ class CC3DSender(QObject):
             # return
 
             reply = QByteArray()
-            stream1 = QDataStream(reply, QIODevice.WriteOnly)
-            stream1.setVersion(QDataStream.Qt_5_2)
+            stream1 = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
+            stream1.setVersion(QDataStream.Version.Qt_5_2)
             stream1.writeUInt16(0)
             # stream1 << QString("CONNECTIONESTABLISHED")
             stream1.writeQString('CONNECTIONESTABLISHED')
@@ -310,8 +310,8 @@ class CC3DSender(QObject):
             # stream >> newSimulation
             newSimulation = stream.readQString()
             reply = QByteArray()
-            stream1 = QDataStream(reply, QIODevice.WriteOnly)
-            stream1.setVersion(QDataStream.Qt_5_2)
+            stream1 = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
+            stream1.setVersion(QDataStream.Version.Qt_5_2)
             stream1.writeUInt16(0)
             # stream1 << QString("NEWSIMULATIONRECEIVED")
             stream1.writeQString('NEWSIMULATIONRECEIVED')
@@ -383,10 +383,10 @@ class CC3DSender(QObject):
         print("\t\t\t\t self.editorStarted=", self.editorStarted, "\n\n\n")
         if not self.editorStarted:
 
-            self.socket.error.disconnect(self.serverHasError)
+            self.socket.errorOccurred.disconnect(self.serverHasError)
             self.startEditor()
             self.socket.connectToHost(QHostAddress("127.0.0.1"), self.port)
-            self.socket.error.conect(self.serverHasError)
+            self.socket.errorOccurred.connect(self.serverHasError)
         else:
             self.socket.close()
 

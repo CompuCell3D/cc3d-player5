@@ -49,8 +49,6 @@ if sys.platform == 'darwin':
                 return
             print(msg_log_context)
 
-            # looks like we do not need those in PyQt5 version
-            # PyQt5.QtCore.qInstallMsgHandler(handler)
 
     elif mac_ver_float == 10.10:
 
@@ -60,8 +58,6 @@ if sys.platform == 'darwin':
                 return
             print(msg_log_context)
 
-            # looks like we do not need those in PyQt5 version
-            # PyQt5.QtCore.qInstallMsgHandler(handler)
 
 
 def main(argv=None):
@@ -70,7 +66,6 @@ def main(argv=None):
         argv = []
 
     # if sys.platform.startswith('darwin'):
-    #     PyQt5.QtCore.QCoreApplication.setAttribute(Qt.AA_DontUseNativeMenuBar)
 
     app = CQApplication(argv)
     subscribe_to_style_sheet(app)

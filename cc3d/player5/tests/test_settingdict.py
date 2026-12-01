@@ -1,8 +1,8 @@
 import sys
 import unittest
 from os.path import *
-from PyQt5.QtCore import *
-from PyQt5.QtGui import *
+from PyQt6.QtCore import QByteArray, QDate, QSize
+from PyQt6.QtGui import QColor
 from cc3d.player5.Configuration.settingdict import SettingsSQL
 
 

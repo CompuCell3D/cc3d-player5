@@ -129,7 +129,7 @@ class WebFetcherRequests(QObject):
 
 
 if __name__ == "__main__":
-    from PyQt5.QtCore import QCoreApplication, QUrl
+    from PyQt6.QtCore import QCoreApplication, QUrl
     import sys
 
     def print_response(content, url_str):
@@ -142,4 +142,4 @@ if __name__ == "__main__":
     ex.gotWebContentSignal.connect(print_response)
     ex.fetch(url_str="https://github.com/CompuCell3D/CompuCell3D/releases/latest/download/cc3d-release.json")
 
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

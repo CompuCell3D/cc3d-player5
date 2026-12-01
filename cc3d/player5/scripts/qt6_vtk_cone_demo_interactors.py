@@ -11,7 +11,7 @@ The window contains two independent VTK widgets:
 The 2-D behavior mirrors the legacy CC3D QVTK wrapper.  That wrapper sent a
 mouse press with ``Shift`` forced on in 2-D; VTK's trackball-camera style then
 interprets the left button as pan rather than rotation.  This script adapts
-the installed VTK 9.7 QVTK widget without importing the old PyQt5-era local
+the installed VTK 9.7 QVTK widget without importing the old local
 QVTK implementations.
 """
 

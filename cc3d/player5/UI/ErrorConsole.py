@@ -1,15 +1,11 @@
-# todo - fix hide/open erro console
-# class FindDock
-from PyQt5.Qsci import *
-from PyQt5.QtCore import *
-
-
-from PyQt5.QtGui import *
-from PyQt5.QtWidgets import *
+# todo - fix hide/open error console
+from PyQt6 import Qsci
+from PyQt6.Qsci import QsciLexerCustom, QsciLexerPython, QsciScintilla
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QFont
+from PyQt6.QtWidgets import QApplication, QMenu
 
 import re
-from PyQt5 import Qsci
-from PyQt5 import QtGui
 
 from cc3d.player5.Messaging import stdMsg, dbgMsg, pd, errMsg, setDebugging
 
@@ -44,7 +40,7 @@ class ErrorConsole(ConsoleWidgetBase, QsciScintilla):
 
         QsciScintilla.__init__(self, parent)
         # # self.setFolding(5)
-        self.setFolding(QsciScintilla.BoxedTreeFoldStyle)
+        self.setFolding(QsciScintilla.FoldStyle.BoxedTreeFoldStyle)
         # self.setMarginSensitivity(3,True)
         lexer = QsciLexerPython()
         dbgMsg(lexer.keywords(1), "\n\n\n\n")
@@ -63,9 +59,9 @@ class ErrorConsole(ConsoleWidgetBase, QsciScintilla):
         # font.setFixedPitch(True)
         self.setFont(font)
 
-        self.setCaretLineBackgroundColor(QtGui.QColor("#E0E0F8"))  # current line has this color
+        self.setCaretLineBackgroundColor(QColor("#E0E0F8"))  # current line has this color
         self.setSelectionBackgroundColor(
-            QtGui.QColor("#E0E0F8")
+            QColor("#E0E0F8")
         )  # any selection in the current line due to double click has the same color too
         # connecting SCN_DOUBLECLICK(int,int,int) to editor double-click
         # notice  QsciScintilla.SCN_DOUBLECLICK(int,int,int) is not the right name
@@ -144,7 +140,7 @@ class ErrorConsole(ConsoleWidgetBase, QsciScintilla):
             self._playerMainWidget = _i
 
     def addNewFindInFilesResults(self, _str):
-        self.setFolding(QsciScintilla.BoxedTreeFoldStyle)  # stray fold character workaround
+        self.setFolding(QsciScintilla.FoldStyle.BoxedTreeFoldStyle)  # stray fold character workaround
         self.insertAt(_str, 0, 0)
         self.setCursorPosition(0, 0)
         # self.append(_str)
@@ -160,12 +156,12 @@ class ErrorConsole(ConsoleWidgetBase, QsciScintilla):
         selectAllAct.triggered.connect(self.selectAll)
         clearAllAct.triggered.connect(self.clearAll)
 
-        menu.exec_(event.globalPos())
+        menu.exec(event.globalPosition().toPoint())
 
     def wheelEvent(self, event):
-        if qApp.keyboardModifiers() == Qt.ControlModifier:
+        if QApplication.keyboardModifiers() == Qt.KeyboardModifier.ControlModifier:
             # Forwarding wheel event to editor windowwheelEvent
-            if event.delta() > 0:
+            if event.angleDelta().y() > 0:
                 self.zoomIn()
                 # self.zoomRange+=1
             else:
@@ -178,7 +174,7 @@ class ErrorConsole(ConsoleWidgetBase, QsciScintilla):
 
     def clearAll(self):
         self.clear()
-        self.setFolding(QsciScintilla.NoFoldStyle)  # stray fold character workaround
+        self.setFolding(QsciScintilla.FoldStyle.NoFoldStyle)  # stray fold character workaround
 
     def onMarginClick(self, _pos, _modifier, _margin):
         dbgMsg("_pos:", _pos, " modifier:", _modifier, " _margin:", _margin)
@@ -319,15 +315,15 @@ class SyntaxErrorLexer(QsciLexerCustom):
     # used by QsciLexer to style font colors
     def defaultColor(self, style):
         if style == self.Default:
-            return QtGui.QColor("#000000")
+            return QColor("#000000")
         elif style == self.ErrorInfo:
-            return QtGui.QColor("#FFFFFF")
+            return QColor("#FFFFFF")
         elif style == self.FileInfo:
-            return QtGui.QColor("#04B404")
+            return QColor("#04B404")
         elif style == self.LineInfo:
-            return QtGui.QColor("#000000")
+            return QColor("#000000")
         elif style == self.TextToFind:
-            return QtGui.QColor("#FF0000")
+            return QColor("#FF0000")
 
         return Qsci.QsciLexerCustom.defaultColor(self, style)
 
@@ -349,13 +345,13 @@ class SyntaxErrorLexer(QsciLexerCustom):
     def defaultPaper(self, style):
 
         if style == self.Default:
-            return QtGui.QColor("#FFFFFF")
+            return QColor("#FFFFFF")
         elif style == self.ErrorInfo:
-            return QtGui.QColor("#DF0101")
+            return QColor("#DF0101")
         elif style == self.FileInfo:
-            return QtGui.QColor("#E0F8E0")
+            return QColor("#E0F8E0")
         elif style == self.TextToFind:
-            return QtGui.QColor("#F2F5A9")
+            return QColor("#F2F5A9")
 
         return Qsci.QsciLexerCustom.defaultPaper(self, style)
 

@@ -2,7 +2,6 @@
 import os
 import sys
 import traceback
-# from PyQt5.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QApplication
 
 
