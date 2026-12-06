@@ -34,12 +34,15 @@ class PlotFrameWidget(QtWidgets.QFrame):
             except ValueError as e:
                 print("Could not decode the color %s : Exception : %s" % (bg_color, str(e)), file=sys.stderr)
 
-        self.setSizePolicy(QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding))
+        self.setSizePolicy(QtWidgets.QSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Expanding,
+        ))
 
         self.plotInterface = None
 
         self.parentWidget = parent
-        layout = QtWidgets.QBoxLayout(QtWidgets.QBoxLayout.TopToBottom)
+        layout = QtWidgets.QBoxLayout(QtWidgets.QBoxLayout.Direction.TopToBottom)
         layout.addWidget(self.plotWidget)
 
         self.plotWidget.setTitle(kwds["title"])

@@ -737,6 +737,15 @@ class PlotWindowInterface(QtCore.QObject):
 
     @staticmethod
     def adjust_individual_limits(plot_drawing_objects, min_max_indices, vec):
+        """Update an automatically computed axis limit when data is available.
+
+        Plot data can briefly be empty while a simulation initializes, clears
+        a series, or publishes the next batch of samples.  NumPy has no
+        identity value for ``min`` or ``max`` on an empty array, so leave the
+        existing axis range unchanged until samples are available.
+        """
+        if np.asarray(vec).size == 0:
+            return
 
         fcn_list = [np.min, np.max]
         compute_limit_tuple_indices = [0, 1]
