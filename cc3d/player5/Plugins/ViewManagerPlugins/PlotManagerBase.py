@@ -33,7 +33,7 @@ class PlotManagerBase:
     def get_new_plot_window(self):
         pass
 
-    def process_request_for_new_plot_window(self, _mutex, obj):
+    def process_request_for_new_plot_window(self, request):
         pass
 
     def restore_plots_layout(self):

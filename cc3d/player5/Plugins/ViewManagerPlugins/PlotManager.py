@@ -6,18 +6,34 @@ from cc3d.player5.Graphics.PlotFrameWidget import PlotFrameWidget
 import cc3d.player5.Configuration as Configuration
 from cc3d.core.enums import *
 from cc3d.player5.Plugins.ViewManagerPlugins.PlotManagerBase import PlotManagerBase
+from threading import Event
+
+
+class PlotWindowRequest:
+    """Cross-thread request for creating a plot window.
+
+    The request is emitted to the GUI thread.  The simulation thread waits
+    only for this request because it needs the newly-created interface as a
+    return value.  This deliberately avoids using QMutex as a signal argument
+    or unlocking a mutex from a different thread.
+    """
+
+    def __init__(self, params):
+        self.params = params
+        self.done = Event()
+        self.result = None
+        self.error = None
 
 
 class PlotManager(QtCore.QObject, PlotManagerBase):
 
-    newPlotWindowSignal = QtCore.pyqtSignal(QtCore.QMutex, object)
+    newPlotWindowSignal = QtCore.pyqtSignal(object)
 
     def __init__(self, view_manager=None, plot_support_flag=False):
         QtCore.QObject.__init__(self, None)
         PlotManagerBase.__init__(self, view_manager, plot_support_flag)
 
         self.plotWindowList = []
-        self.plotWindowMutex = QtCore.QMutex()
         self.signalsInitialized = False
 
     def reset(self):
@@ -83,17 +99,14 @@ class PlotManager(QtCore.QObject, PlotManagerBase):
 
             raise RuntimeError(message)
 
-        self.plotWindowMutex.lock()
+        request = PlotWindowRequest(obj)
+        self.newPlotWindowSignal.emit(request)
+        request.done.wait()
 
-        self.newPlotWindowSignal.emit(self.plotWindowMutex, obj)
-        # processRequestForNewPlotWindow will be called and it will
-        # unlock drawMutex but before it will finish running
-        # (i.e. before the new window is actually added)we must make sure that getNewPlotwindow does not return
-        self.plotWindowMutex.lock()
-        self.plotWindowMutex.unlock()
+        if request.error is not None:
+            raise request.error
 
-        # returning recently added window
-        return self.plotWindowList[-1]
+        return request.result
 
     def get_plot_windows_layout_dict(self):
         windows_layout = {}
@@ -117,37 +130,40 @@ class PlotManager(QtCore.QObject, PlotManagerBase):
 
         return windows_layout
 
-    def process_request_for_new_plot_window(self, _mutex, obj):
+    def process_request_for_new_plot_window(self, request):
+        """Create the plot window in the GUI thread and complete the request."""
 
-        if not self.vm.simulationIsRunning:
-            return
+        try:
+            obj = request.params
+            plot_frame_widget = PlotFrameWidget(self.vm, **obj)
 
-        plot_frame_widget = PlotFrameWidget(self.vm, **obj)
+            # Showing the widget before it is inserted into its managed subwindow
+            # creates a transient child window on macOS. That transient window can
+            # disturb the main-window dock layout, making the Console dock rigid.
+            # Linux still needs the early show for the plot to initialize correctly.
+            if not sys.platform.startswith("darwin"):
+                plot_frame_widget.show()
 
-        # Showing the widget before it is inserted into its managed subwindow
-        # creates a transient child window on macOS. That transient window can
-        # disturb the main-window dock layout, making the Console dock rigid.
-        # Linux still needs the early show for the plot to initialize correctly.
-        if not sys.platform.startswith("darwin"):
+            mdi_plot_window = self.vm.addSubWindow(plot_frame_widget)
+
+            mdi_plot_window.setWindowTitle(obj['title'])
+            # this actually resizes the plot window, not calls inside PlotFrameWidget constructor
+            mdi_plot_window.resize(plot_frame_widget.sizeHint())
+
+            suggested_win_pos = self.vm.suggested_window_position()
+
+            if suggested_win_pos.x() != -1 and suggested_win_pos.y() != -1:
+                mdi_plot_window.move(suggested_win_pos)
+
+            self.vm.lastActiveRealWindow = mdi_plot_window
+
             plot_frame_widget.show()
 
-        mdi_plot_window = self.vm.addSubWindow(plot_frame_widget)
+            plot_window_interface = PlotWindowInterface(plot_frame_widget)
+            self.plotWindowList.append(plot_window_interface)
+            request.result = plot_window_interface
 
-        mdi_plot_window.setWindowTitle(obj['title'])
-        # this actually resizes the plot window, not calls inside PlotFrameWidget constructor
-        mdi_plot_window.resize(plot_frame_widget.sizeHint())
-
-        suggested_win_pos = self.vm.suggested_window_position()
-
-        if suggested_win_pos.x() != -1 and suggested_win_pos.y() != -1:
-            mdi_plot_window.move(suggested_win_pos)
-
-        self.vm.lastActiveRealWindow = mdi_plot_window
-
-        plot_frame_widget.show()
-
-        plot_window_interface = PlotWindowInterface(plot_frame_widget)
-        # store plot window interface in the window list
-        self.plotWindowList.append(plot_window_interface)
-
-        self.plotWindowMutex.unlock()
+        except Exception as exc:
+            request.error = exc
+        finally:
+            request.done.set()

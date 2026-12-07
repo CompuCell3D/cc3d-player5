@@ -46,7 +46,10 @@ class PlotWindowInterface(QtCore.QObject):
     setTitleSizeSignal = QtCore.pyqtSignal(int)
     setPlotBackgroundColorSignal = QtCore.pyqtSignal(str)
 
-    addPlotSignal = QtCore.pyqtSignal(object, QtCore.QMutex)
+    # Plot items are created in the GUI thread.  No return value is needed,
+    # so this request must remain asynchronous; passing a QMutex through the
+    # queued signal made the simulation thread block while Qt was painting.
+    addPlotSignal = QtCore.pyqtSignal(object)
 
     def __init__(self, _plotWindow=None):
         # PlotManagerSetup.PlotWindowInterfaceBase.__init__(self,_plotWindow)
@@ -196,11 +199,9 @@ class PlotWindowInterface(QtCore.QObject):
             'y_scale_type': y_scale_type
         }
 
-        self.plotWindowInterfaceMutex.lock()
-        self.addPlotSignal.emit(plot_param_dict, self.plotWindowInterfaceMutex)
-
-        self.plotWindowInterfaceMutex.lock()
-        self.plotWindowInterfaceMutex.unlock()
+        # Plot item creation is a GUI-thread operation and does not produce a
+        # value for the caller.  Queue it and return immediately.
+        self.addPlotSignal.emit(plot_param_dict)
 
     def add_plot_handler(self, plot_param_dict):
 
@@ -250,8 +251,6 @@ class PlotWindowInterface(QtCore.QObject):
                                               }
 
         self.add_plot_item_to_the_scene(plot_name=plot_name, plot_specs_dict=self.plotDrawingObjects[plot_name])
-
-        self.plotWindowInterfaceMutex.unlock()
 
     def construct_plot_item(self, xd: Iterable, yd: Iterable, color: Iterable, size: int, plot_name: str, style: str):
         """
