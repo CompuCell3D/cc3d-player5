@@ -49,7 +49,9 @@ class PlotWindowInterface(QtCore.QObject):
     # Plot items are created in the GUI thread.  No return value is needed,
     # so this request must remain asynchronous; passing a QMutex through the
     # queued signal made the simulation thread block while Qt was painting.
-    addPlotSignal = QtCore.pyqtSignal(object)
+    # All plot-state mutations share one queued command stream.  This keeps
+    # add_plot, add_data_point, and clear ordered in the GUI thread.
+    plotCommandSignal = QtCore.pyqtSignal(object)
 
     def __init__(self, _plotWindow=None):
         # PlotManagerSetup.PlotWindowInterfaceBase.__init__(self,_plotWindow)
@@ -95,10 +97,10 @@ class PlotWindowInterface(QtCore.QObject):
         self.savePlotAsPNGSignal.connect(self.__save_plot_as_png_handler)
         self.setTitleSignal.connect(self.set_title_handler)
         self.setPlotBackgroundColorSignal.connect(self.set_plot_background_color_handler)
-        self.addPlotSignal.connect(self.add_plot_handler)
+        self.plotCommandSignal.connect(self._process_plot_command)
 
     def clear(self):
-        self.pW.detachItems()
+        self.plotCommandSignal.emit({'op': 'clear', 'detach_items': True})
 
     def replot(self):
         self.pW.replot()
@@ -199,9 +201,28 @@ class PlotWindowInterface(QtCore.QObject):
             'y_scale_type': y_scale_type
         }
 
-        # Plot item creation is a GUI-thread operation and does not produce a
-        # value for the caller.  Queue it and return immediately.
-        self.addPlotSignal.emit(plot_param_dict)
+        self.plotCommandSignal.emit({
+            'op': 'add_plot',
+            'params': plot_param_dict,
+        })
+
+    def _process_plot_command(self, command):
+        """Process all plot-state mutations in the GUI thread, in order."""
+
+        operation = command['op']
+
+        if operation == 'add_plot':
+            self.add_plot_handler(command['params'])
+        elif operation == 'add_data_point':
+            self._add_data_point_gui(
+                plot_name=command['plot_name'],
+                x=command['x'],
+                y=command['y'],
+            )
+        elif operation == 'clear':
+            self._clear_gui(detach_items=command.get('detach_items', False))
+        else:
+            raise RuntimeError(f'Unknown plot command: {operation}')
 
     def add_plot_handler(self, plot_param_dict):
 
@@ -437,6 +458,14 @@ class PlotWindowInterface(QtCore.QObject):
         erases all pot data - effectively this clears plots
         :return:
         """
+        self.plotCommandSignal.emit({'op': 'clear', 'detach_items': False})
+
+    def _clear_gui(self, detach_items=False):
+        """Clear plot state in the GUI thread."""
+
+        if detach_items:
+            self.pW.detachItems()
+
         self.clean_all_containers()
 
         for name, data in self.plotData.items():
@@ -491,6 +520,15 @@ class PlotWindowInterface(QtCore.QObject):
         return self.add_data_point(plot_name=_plotName, x=_x, y=_y)
 
     def add_data_point(self, plot_name, x, y):
+
+        self.plotCommandSignal.emit({
+            'op': 'add_data_point',
+            'plot_name': plot_name,
+            'x': x,
+            'y': y,
+        })
+
+    def _add_data_point_gui(self, plot_name, x, y):
 
         # print('add_data_point: self.plotData=', self.plotData)
 
