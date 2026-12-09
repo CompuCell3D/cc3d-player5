@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import weakref
+from threading import Event
 from PyQt6 import QtCore
 from PyQt6.QtGui import *
 import numpy as np
@@ -26,6 +27,15 @@ PLOT_TYPE_POSITION = 3
 MAX_FIELD_LENGTH = 25
 
 
+class PlotCommandRequest:
+    """Synchronous response object for commands that return a value."""
+
+    def __init__(self):
+        self.done = Event()
+        self.result = None
+        self.error = None
+
+
 # todo
 # Notice histogram and Bar Plot implementations need more work.
 # They are functional but have a bit strange syntax and for Bar Plot we can only plot one series per plot
@@ -36,19 +46,6 @@ class PlotWindowInterface(QtCore.QObject):
     # to get correct behavior.
     # for some reason using char * in signal may malfunction e.g. wrong string is sent to slot.
 
-    showPlotSignal = QtCore.pyqtSignal(str, QtCore.QMutex)
-    showAllPlotsSignal = QtCore.pyqtSignal(QtCore.QMutex)
-
-    # savePlotAsPNG has to emit signal with locking mutex to work correctly
-    savePlotAsPNGSignal = QtCore.pyqtSignal(str, int, int, QtCore.QMutex)
-
-    setTitleSignal = QtCore.pyqtSignal(str)
-    setTitleSizeSignal = QtCore.pyqtSignal(int)
-    setPlotBackgroundColorSignal = QtCore.pyqtSignal(str)
-
-    # Plot items are created in the GUI thread.  No return value is needed,
-    # so this request must remain asynchronous; passing a QMutex through the
-    # queued signal made the simulation thread block while Qt was painting.
     # All plot-state mutations share one queued command stream.  This keeps
     # add_plot, add_data_point, and clear ordered in the GUI thread.
     plotCommandSignal = QtCore.pyqtSignal(object)
@@ -69,7 +66,6 @@ class PlotWindowInterface(QtCore.QObject):
         self.plotHistData = OrderedDict()
         self.plotDrawingObjects = OrderedDict()
         self.initSignalsAndSlots()
-        self.plotWindowInterfaceMutex = QtCore.QMutex()
         # this is the index of the flag tha is used to signal wheather the data has been modified or not
         self.dirtyFlagIndex = 2
         self.autoLegendFlag = False
@@ -93,17 +89,13 @@ class PlotWindowInterface(QtCore.QObject):
             self.title = 'GENERIC PLOT'
 
     def initSignalsAndSlots(self):
-        self.showAllPlotsSignal.connect(self.__show_all_plots_handler)
-        self.savePlotAsPNGSignal.connect(self.__save_plot_as_png_handler)
-        self.setTitleSignal.connect(self.set_title_handler)
-        self.setPlotBackgroundColorSignal.connect(self.set_plot_background_color_handler)
         self.plotCommandSignal.connect(self._process_plot_command)
 
     def clear(self):
         self.plotCommandSignal.emit({'op': 'clear', 'detach_items': True})
 
     def replot(self):
-        self.pW.replot()
+        self.plotCommandSignal.emit({'op': 'replot'})
 
     def set_title_handler(self, title):
         self.title = str(title)
@@ -114,34 +106,30 @@ class PlotWindowInterface(QtCore.QObject):
         return self.set_title(title=_title)
 
     def set_title(self, title):
-        self.title = str(title)
-        self.setTitleSignal.emit(title)
+        self.plotCommandSignal.emit({'op': 'set_title', 'title': str(title)})
 
     @deprecated(version='4.0.0', reason="You should use : set_title_size")
     def setTitleSize(self, _size):
         return self.set_title_size(size=_size)
 
     def set_title_size(self, size):
-        self.setTitleSizeSignal.emit(size)
+        self.plotCommandSignal.emit({'op': 'set_title_size', 'size': int(size)})
 
     @deprecated(version='4.0.0', reason="You should use : set_title_color")
     def setTitleColor(self, _colorName):
         return self.set_title_color(color_name=_colorName)
 
     def set_title_color(self, color_name):
-        try:
-            title = self.pW.title()
-            title.setColor(QColor(color_name))
-            self.pW.set_title(title)
-        except:
-            raise RuntimeError('setTitleColor function is not supported in Player 5')
+        self.plotCommandSignal.emit({'op': 'set_title_color', 'color': color_name})
 
     def set_plot_background_color_handler(self, color_name):
-        print('_colorName=', color_name)
+        self.pW.getViewBox().setBackgroundColor(color_name)
 
     def set_plot_background_color(self, color_name):
-        self.setPlotBackgroundColorSignal.emit(color_name)
-        self.pW.getViewBox().setBackgroundColor((255, 255, 255, 255))
+        self.plotCommandSignal.emit({
+            'op': 'set_background_color',
+            'color': color_name,
+        })
 
     @deprecated(version='4.0.0', reason="You should use : set_data_default")
     def setDataDefault(self, plot_obj, x, y):
@@ -221,6 +209,60 @@ class PlotWindowInterface(QtCore.QObject):
             )
         elif operation == 'clear':
             self._clear_gui(detach_items=command.get('detach_items', False))
+        elif operation == 'replot':
+            self.pW.replot()
+        elif operation == 'set_title':
+            self.title = command['title']
+            self.pW.setTitle(command['title'])
+        elif operation == 'set_title_size':
+            self.pW.setTitle(size=command['size'])
+        elif operation == 'set_title_color':
+            title = self.pW.title()
+            title.setColor(QColor(command['color']))
+            self.pW.setTitle(title)
+        elif operation == 'set_background_color':
+            self.set_plot_background_color_handler(command['color'])
+        elif operation == 'erase_data':
+            self._erase_data_gui(command['plot_name'])
+        elif operation == 'add_histogram':
+            self._add_histogram_gui(
+                plot_name=command['plot_name'],
+                value_array=command['value_array'],
+                number_of_bins=command['number_of_bins'],
+            )
+        elif operation == 'show_all_plots':
+            self.__show_all_plots_handler()
+        elif operation == 'save_png':
+            request = command['request']
+            try:
+                self.__save_plot_as_png_handler(
+                    file_name=command['file_name'],
+                    size_x=command['size_x'],
+                    size_y=command['size_y'],
+                )
+            except Exception as exc:
+                request.error = exc
+            finally:
+                request.done.set()
+        elif operation == 'save_data':
+            request = command['request']
+            try:
+                self._save_plot_as_data_gui(
+                    file_name=command['file_name'],
+                    output_format=command['output_format'],
+                )
+            except Exception as exc:
+                request.error = exc
+            finally:
+                request.done.set()
+        elif operation == 'get_drawing_objects_settings':
+            request = command['request']
+            try:
+                request.result = self._get_drawing_objects_settings_gui(command['plot_name'])
+            except Exception as exc:
+                request.error = exc
+            finally:
+                request.done.set()
         else:
             raise RuntimeError(f'Unknown plot command: {operation}')
 
@@ -494,6 +536,15 @@ class PlotWindowInterface(QtCore.QObject):
         :param plot_name: plot name for which data will be erased
         :return:
         """
+        self.plotCommandSignal.emit({
+            'op': 'erase_data',
+            'plot_name': plot_name,
+        })
+
+    def _erase_data_gui(self, plot_name: str):
+        if plot_name not in self.plotData:
+            return
+
         plot_type = self.plotData[plot_name][PLOT_TYPE_POSITION]
         self.plotData[plot_name] = [np.array([], dtype=float), np.array([], dtype=float), False, plot_type]
 
@@ -576,10 +627,38 @@ class PlotWindowInterface(QtCore.QObject):
         :param plot_name: plot name
         :return:
         """
-        if plot_name in list(self.plotDrawingObjects.keys()):
-            return self.plotDrawingObjects[plot_name]
-        else:
+        request = PlotCommandRequest()
+        self.plotCommandSignal.emit({
+            'op': 'get_drawing_objects_settings',
+            'plot_name': plot_name,
+            'request': request,
+        })
+        request.done.wait()
+
+        if request.error is not None:
+            raise request.error
+
+        return request.result
+
+    def _get_drawing_objects_settings_gui(self, plot_name: str):
+        settings = self.plotDrawingObjects.get(plot_name)
+        if settings is None:
             return None
+
+        # Never return Qt/pyqtgraph objects or bound callbacks across threads.
+        return {
+            key: settings[key]
+            for key in (
+                'LineWidth',
+                'LineColor',
+                'Style',
+                'separate_y_axis',
+                'y_scale_type',
+                'y_min',
+                'y_max',
+                'set_y_range_allowed',
+            )
+        }
 
     @deprecated(version='4.0.0', reason="You should use : save_plot_as_png")
     def savePlotAsPNG(self, _fileName, _sizeX=400, _sizeY=400):
@@ -604,13 +683,20 @@ class PlotWindowInterface(QtCore.QObject):
             plot_output_path = output_dir.joinpath(plot_output_path)
             plot_output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        self.plotWindowInterfaceMutex.lock()
-        self.savePlotAsPNGSignal.emit(str(plot_output_path), size_x, size_y, self.plotWindowInterfaceMutex)
+        request = PlotCommandRequest()
+        self.plotCommandSignal.emit({
+            'op': 'save_png',
+            'file_name': str(plot_output_path),
+            'size_x': size_x,
+            'size_y': size_y,
+            'request': request,
+        })
+        request.done.wait()
 
-        self.plotWindowInterfaceMutex.lock()
-        self.plotWindowInterfaceMutex.unlock()
+        if request.error is not None:
+            raise request.error
 
-    def __save_plot_as_png_handler(self, file_name, size_x, size_y, mutex):
+    def __save_plot_as_png_handler(self, file_name, size_x, size_y):
         """
         Hendler - writes plot as png to the drive.Current implementation cannot resize image size but this may change
         in the future therefore we are keeping 'size_x', 'size_y' variables
@@ -618,7 +704,6 @@ class PlotWindowInterface(QtCore.QObject):
         :param file_name: {str} file name
         :param size_x: {int} image x-size -  currently not used
         :param size_y: {int} image y-size -  currently not used
-        :param mutex: {QMutex}
         :return: None
         """
 
@@ -635,8 +720,6 @@ class PlotWindowInterface(QtCore.QObject):
         self.pW.render(painter, self.pW.sceneRect())
         pixmap.save(file_name)
         painter.end()
-
-        mutex.unlock()
 
     def write_out_header(self, fp, plot_name, output_format=LEGACY_FORMAT):
         """
@@ -677,6 +760,19 @@ class PlotWindowInterface(QtCore.QObject):
         return self.save_plot_as_data(file_name=_fileName, output_format=_outputFormat)
 
     def save_plot_as_data(self, file_name, output_format=LEGACY_FORMAT):
+        request = PlotCommandRequest()
+        self.plotCommandSignal.emit({
+            'op': 'save_data',
+            'file_name': file_name,
+            'output_format': output_format,
+            'request': request,
+        })
+        request.done.wait()
+
+        if request.error is not None:
+            raise request.error
+
+    def _save_plot_as_data_gui(self, file_name, output_format=LEGACY_FORMAT):
         """
         Writes plots' data as a data file
         :param file_name: {str} file name
@@ -752,11 +848,7 @@ class PlotWindowInterface(QtCore.QObject):
         Updates aall plots with current data. Effectively shows plots onthe screen
         :return:
         """
-        self.plotWindowInterfaceMutex.lock()
-        self.showAllPlotsSignal.emit(self.plotWindowInterfaceMutex)
-
-        self.plotWindowInterfaceMutex.lock()
-        self.plotWindowInterfaceMutex.unlock()
+        self.plotCommandSignal.emit({'op': 'show_all_plots'})
 
     @staticmethod
     def allow_individual_limit_change(plot_drawing_objects: dict):
@@ -820,7 +912,9 @@ class PlotWindowInterface(QtCore.QObject):
 
                     self.plotData[plotName][self.dirtyFlagIndex] = False
 
-        _mutex.unlock()
+        # The handler runs in the GUI thread.  Plot state and pyqtgraph items
+        # are therefore accessed by one thread only; no QMutex handoff is
+        # required here.
 
     @deprecated(version='4.0.0', reason="You should use : add_histogram")
     def addHistogram(self, plot_name, value_array, number_of_bins):
@@ -835,11 +929,21 @@ class PlotWindowInterface(QtCore.QObject):
         :return:
         """
 
-        (values, intervals) = np.histogram(value_array, bins=number_of_bins)
+        self.plotCommandSignal.emit({
+            'op': 'add_histogram',
+            'plot_name': plot_name,
+            # Copy at the producer boundary so the GUI sees a stable input.
+            'value_array': np.asarray(value_array).copy(),
+            'number_of_bins': number_of_bins,
+        })
 
+    def _add_histogram_gui(self, plot_name, value_array, number_of_bins):
+        if plot_name not in self.plotData:
+            return
+
+        values, intervals = np.histogram(value_array, bins=number_of_bins)
         self.plotData[plot_name][0] = intervals
         self.plotData[plot_name][1] = values
-
         self.plotData[plot_name][self.dirtyFlagIndex] = True
 
     @deprecated(version='4.0.0', reason="You should use : add_histogram_plot")
